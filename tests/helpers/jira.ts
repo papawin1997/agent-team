@@ -11,8 +11,8 @@ export const issueJson = (over: Record<string, unknown> = {}) => ({
     reporter: { displayName: 'Somchai' },
     assignee: null,
     attachment: [
-      { filename: 'ui.png', mimeType: 'image/png', size: 3, content: 'https://x.test/att/1' },
-      { filename: 'spec.pdf', mimeType: 'application/pdf', size: 3, content: 'https://x.test/att/2' },
+      { filename: 'ui.png', mimeType: 'image/png', size: 3, content: 'https://digital-and-technology.atlassian.net/att/1' },
+      { filename: 'spec.pdf', mimeType: 'application/pdf', size: 3, content: 'https://digital-and-technology.atlassian.net/att/2' },
     ],
   },
   renderedFields: {

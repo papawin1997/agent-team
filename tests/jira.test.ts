@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../src/config';
-import { downloadAttachment, fetchIssue, findIssueKeys, formatIssue, htmlToText, type HttpFetch, parseIssue } from '../src/jira';
+import { downloadAttachment, fetchIssue, findIssueKeys, findOutOfScope, formatIssue, htmlToText, type HttpFetch, parseIssue } from '../src/jira';
 import { httpRes, issueJson } from './helpers/jira';
 
 const settings = DEFAULT_CONFIG.jira;
@@ -24,6 +24,55 @@ describe('findIssueKeys', () => {
 
   it('ไม่ซ้ำ และสูงสุด 3 ใบตามลำดับที่พบ', () => {
     expect(findIssueKeys('RTRPMS-1 RTRPMS-2 RTRPMS-1 RTRPMS-3 RTRPMS-4', settings)).toEqual(['RTRPMS-1', 'RTRPMS-2', 'RTRPMS-3']);
+  });
+});
+
+describe('รูปแบบ key', () => {
+  const site = 'https://digital-and-technology.atlassian.net';
+  it.each([
+    ['RTRPMS-3468'],
+    ['rtrpms-3468'],
+    ['rtrpms 3468'],
+    ['RTRPMS3468'],
+    ['#3468'],
+    ['การ์ด 3468'],
+    ['การ์ด3468'],
+    ['card 3468'],
+    [' 3468 '],
+    [`${site}/browse/rtrpms-3468`],
+    [`ดู${site}/browse/RTRPMS-3468หน่อย`],
+    [`(${site}/browse/RTRPMS-3468).`],
+    [`${site}/jira/software/projects/RTRPMS/boards/1?selectedIssue=RTRPMS-3468`],
+  ])('อ่าน %s', (t) => expect(findIssueKeys(t, settings)).toEqual(['RTRPMS-3468']));
+
+  it.each([
+    ['แก้ 3 ไฟล์'],
+    ['แก้ 3468 ไฟล์'],
+    ['RTRPMS 3 ไฟล์'],
+    ['การ์ด 3 ใบ'],
+    ['1'],
+    ['#333333'],
+    ['#333'],
+    ['xRTRPMS-1'],
+    ['RTRED-1'],
+    ['https://evil.test/browse/RTRPMS-1'],
+    [`${site}.evil.test/browse/RTRPMS-1`],
+    [`${site}/browse/RTRED-5?x=RTRPMS-9`],
+    ['https://['],
+  ])('ไม่อ่าน %s', (t) => expect(findIssueKeys(t, settings)).toEqual([]));
+
+  it('เรียงตามตำแหน่งในข้อความ ทั้ง URL และ key เปล่า', () => {
+    expect(findIssueKeys(`RTRPMS-2 ${site}/browse/RTRPMS-1 #3468`, settings)).toEqual(['RTRPMS-2', 'RTRPMS-1', 'RTRPMS-3468']);
+  });
+
+  it('แจ้งนอก scope เฉพาะที่ดูเป็นการ์ดจริง', () => {
+    expect(findOutOfScope(`RTRED-26 ${site}/browse/ABC-7 RTRED-26`, settings)).toEqual(['RTRED-26', 'ABC-7']);
+    expect(findOutOfScope('UTF-8 SHA-256 RTRPMS-1', settings)).toEqual([]);
+  });
+
+  it('ใช้ site และ project จาก config', () => {
+    const s = { ...settings, site: 'a.test', projects: ['PMS', 'RTRPMS'] };
+    expect(findIssueKeys('https://a.test/browse/pms-7 #3468', s)).toEqual(['PMS-7', 'PMS-3468']);
   });
 });
 
@@ -61,7 +110,7 @@ describe('parseIssue', () => {
     expect(issue.details).toContain('Background story');
     expect(issue.details).toContain('  - AC1');
     expect(issue.fromDescription).toBe(false);
-    expect(issue.images).toEqual([{ filename: 'ui.png', mimeType: 'image/png', size: 3, url: 'https://x.test/att/1' }]);
+    expect(issue.images).toEqual([{ filename: 'ui.png', mimeType: 'image/png', size: 3, url: 'https://digital-and-technology.atlassian.net/att/1' }]);
   });
 
   it('Key details ว่างทั้งหมด -> ใช้ description และบอกว่ามาจาก description', () => {
@@ -152,7 +201,37 @@ describe('fetchIssue', () => {
 describe('downloadAttachment', () => {
   it('คืน bytes ของไฟล์แนบ', async () => {
     const fetch: HttpFetch = async () => httpRes(200, undefined, new Uint8Array([1, 2, 3]));
-    const data = await downloadAttachment('https://x.test/att/1', { settings, env, fetch });
+    const data = await downloadAttachment('https://digital-and-technology.atlassian.net/att/1', { settings, env, fetch });
     expect([...data]).toEqual([1, 2, 3]);
   });
+});
+
+describe('จำกัด scope ตอนดึง', () => {
+  it.each(['RTRED-1', 'RTRPMSX-1', '../RTRPMS-1'])('fetchIssue ไม่เรียก Jira: %s', async (key) => {
+    let calls = 0;
+    const fetch: HttpFetch = async () => {
+      calls++;
+      return httpRes(200, issueJson());
+    };
+    await expect(fetchIssue(key, { settings, env, fetch })).rejects.toThrow(/นอก scope/);
+    expect(calls).toBe(0);
+  });
+
+  it('การ์ดที่ย้ายไป project อื่นถูกทิ้ง และไม่เผยชื่อการ์ด', async () => {
+    const fetch: HttpFetch = async () => httpRes(200, issueJson({ key: 'RTRED-77' }));
+    await expect(fetchIssue('RTRPMS-1', { settings, env, fetch })).rejects.toThrow(/นอก scope/);
+  });
+
+  it.each(['https://evil.test/a', 'http://digital-and-technology.atlassian.net/a', 'https://digital-and-technology.atlassian.net:8443/a', 'bad'])(
+    'ไม่ส่ง token ไป %s',
+    async (url) => {
+      let calls = 0;
+      const fetch: HttpFetch = async () => {
+        calls++;
+        return httpRes(200);
+      };
+      await expect(downloadAttachment(url, { settings, env, fetch })).rejects.toThrow(/ไม่ใช่ site/);
+      expect(calls).toBe(0);
+    },
+  );
 });

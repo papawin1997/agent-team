@@ -1,4 +1,5 @@
 import type { JiraConfig } from './config';
+import { type JiraCredentials, loadJiraCredentials } from './jira-auth';
 
 // ตรรกะจาก tb-read-jira/scripts/fetch_jira.py (skill-ai-naja) พอร์ตเป็น TypeScript — โค้ดดึงเอง agent ไม่เห็น token
 
@@ -6,22 +7,73 @@ export const MAX_CARDS = 3;
 
 const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** key ต้องเป็น <PROJECT>-<เลข> ทั้ง string และ project อยู่ใน scope */
+export function inScope(key: string, settings: JiraConfig): boolean {
+  return /^[A-Z][A-Z0-9]+-\d+$/.test(key) && settings.projects.includes(key.slice(0, key.indexOf('-')));
+}
+
+// หยุดที่อักษรไทย เพราะมักพิมพ์ต่อท้ายลิงก์โดยไม่เว้นวรรค
+const URL_PATTERN = /https?:\/\/[^\s\p{Script=Thai}<>"']+/gu;
+const KEY_PATTERN = /^([A-Z][A-Z0-9]+-\d+)(?![A-Z0-9_])/i;
+
+/** key จาก URL ของ site (host ตรงพอดี): /browse/<KEY> ก่อน แล้วจึง ?selectedIssue=<KEY> — key อื่นใน URL ไม่นับ */
+function keyFromUrl(raw: string, site: string): string | undefined {
+  if (!URL.canParse(raw)) return undefined;
+  const url = new URL(raw);
+  if (url.host !== site.toLowerCase()) return undefined;
+  const candidate = url.pathname.startsWith('/browse/')
+    ? url.pathname.slice('/browse/'.length)
+    : (url.searchParams.get('selectedIssue') ?? '');
+  return KEY_PATTERN.exec(candidate)?.[1]?.toUpperCase();
+}
+
+interface Found {
+  index: number;
+  key: string;
+}
+
+/** แยก key ที่อยู่ใน URL ออกจากข้อความ ; rest = ข้อความที่ URL ถูกแทนด้วยช่องว่าง (ตำแหน่งตัวอักษรคงเดิม) */
+function splitUrls(text: string, site: string): { found: Found[]; rest: string } {
+  const found: Found[] = [];
+  const rest = text.replace(URL_PATTERN, (raw, index: number) => {
+    const key = keyFromUrl(raw, site);
+    if (key) found.push({ index, key });
+    return ' '.repeat(raw.length);
+  });
+  return { found, rest };
+}
+
+const orderedKeys = (found: Found[]): string[] => [
+  ...new Set([...found].sort((a, b) => a.index - b.index).map((f) => f.key)),
+];
+
 /**
- * issue key ในข้อความ (key เปล่าหรือ URL https://<site>/browse/<KEY>) เฉพาะ project ใน projects — project อื่นไม่ดึงเลย
- * เลขเปล่าไม่นับ (กันจับผิดกับ "แก้ 3 ไฟล์") — ไม่ซ้ำ สูงสุด MAX_CARDS ใบตามลำดับที่พบ
+ * issue key ในข้อความ เฉพาะ project ใน scope — ไม่ซ้ำ สูงสุด MAX_CARDS ใบตามลำดับที่พบ
+ * แบบที่ไม่มีขีดจำกัดจำนวนหลัก กันจับผิดกับ "RTRPMS 3 ไฟล์", "การ์ด 3 ใบ" และสี #333
  */
 export function findIssueKeys(text: string, settings: JiraConfig): string[] {
-  const pattern = new RegExp(
-    `https?://${escapeRegExp(settings.site)}/browse/([A-Z][A-Z0-9]+-\\d+)|\\b([A-Z][A-Z0-9]+-\\d+)\\b`,
-    'g',
-  );
-  const keys: string[] = [];
-  for (const m of text.matchAll(pattern)) {
-    const key = m[1] ?? m[2];
-    if (!key || keys.includes(key)) continue;
-    if (settings.projects.includes(key.split('-')[0] ?? '')) keys.push(key);
+  const { found, rest } = splitUrls(text, settings.site);
+  const projects = settings.projects.map(escapeRegExp).join('|');
+  const collect = (pattern: RegExp, toKey: (m: RegExpMatchArray) => string): void => {
+    for (const m of rest.matchAll(pattern)) found.push({ index: m.index ?? 0, key: toKey(m) });
+  };
+  const full = (m: RegExpMatchArray): string => `${m[1]}-${m[2]}`.toUpperCase();
+  const numberOnly = (m: RegExpMatchArray): string => `${settings.projects[0]}-${m[1]}`;
+  collect(new RegExp(`(?<![A-Za-z0-9_])(${projects})-([0-9]+)(?![A-Za-z0-9_])`, 'gi'), full);
+  collect(new RegExp(`(?<![A-Za-z0-9_])(${projects}) *([0-9]{3,5})(?![A-Za-z0-9_])`, 'gi'), full);
+  collect(/(?:การ์ด|(?<![A-Za-z0-9_])card) *(\d{3,5})(?![A-Za-z0-9_])/gi, numberOnly);
+  collect(/(?<![A-Za-z0-9_])#(\d{4,5})(?![A-Za-z0-9_])/g, numberOnly);
+  collect(/^\s*(\d{3,5})\s*$/g, numberOnly);
+  return orderedKeys(found.filter((f) => inScope(f.key, settings))).slice(0, MAX_CARDS);
+}
+
+/** key นอก scope ที่ผู้ใช้น่าจะตั้งใจให้อ่าน (ใช้แจ้งเท่านั้น) — key เปล่านับเฉพาะ project 4 ตัวอักษรขึ้นไป กัน UTF-8 / SHA-256 */
+export function findOutOfScope(text: string, settings: JiraConfig): string[] {
+  const { found, rest } = splitUrls(text, settings.site);
+  for (const m of rest.matchAll(/(?<![A-Za-z0-9_])[A-Z]{4,}-\d{2,}(?![A-Za-z0-9_])/g)) {
+    found.push({ index: m.index ?? 0, key: m[0] });
   }
-  return keys.slice(0, MAX_CARDS);
+  return orderedKeys(found.filter((f) => !inScope(f.key, settings)));
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -170,19 +222,29 @@ export interface JiraClientOptions {
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 
-function authHeader(env: NodeJS.ProcessEnv): string {
-  const email = env.JIRA_EMAIL;
-  const token = env.JIRA_TOKEN;
-  if (!email || !token) {
-    throw new JiraError(
-      'ยังไม่ได้ตั้ง JIRA_EMAIL / JIRA_TOKEN (สร้าง token ที่ https://id.atlassian.com/manage-profile/security/api-tokens แล้วตั้งเป็น environment variable ก่อนรัน agent-team)',
-    );
+function authHeader(opts: JiraClientOptions): string {
+  let cred: JiraCredentials;
+  try {
+    cred = loadJiraCredentials(opts.settings.tokenFile, opts.env);
+  } catch (e) {
+    throw new JiraError(e instanceof Error ? e.message : String(e));
   }
-  return `Basic ${Buffer.from(`${email}:${token}`).toString('base64')}`;
+  return `Basic ${Buffer.from(`${cred.email}:${cred.token}`).toString('base64')}`;
+}
+
+/** token ส่งได้เฉพาะ https ไปยัง site ที่ตั้งไว้ (URL ของไฟล์แนบมาจากคำตอบของ Jira) */
+function assertSiteUrl(url: string, site: string): void {
+  const ok = URL.canParse(url) && new URL(url).protocol === 'https:' && new URL(url).host === site.toLowerCase();
+  if (!ok) throw new JiraError('ปลายทางไม่ใช่ site ของ Jira ที่ตั้งไว้ จึงไม่ส่ง token');
+}
+
+function outOfScope(settings: JiraConfig): JiraError {
+  return new JiraError(`การ์ดอยู่นอก scope (อ่านได้เฉพาะ ${settings.projects.join(', ')})`);
 }
 
 async function request(url: string, opts: JiraClientOptions, accept: string): Promise<HttpResponse> {
-  const authorization = authHeader(opts.env);
+  assertSiteUrl(url, opts.settings.site);
+  const authorization = authHeader(opts);
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -192,7 +254,7 @@ async function request(url: string, opts: JiraClientOptions, accept: string): Pr
       signal: controller.signal,
     });
     if (res.status === 401 || res.status === 403) {
-      throw new JiraError(`ไม่มีสิทธิ์อ่าน (HTTP ${res.status}) — ตรวจ JIRA_EMAIL / JIRA_TOKEN`, res.status);
+      throw new JiraError(`ไม่มีสิทธิ์อ่าน (HTTP ${res.status}) — ตรวจไฟล์ token หรือ JIRA_EMAIL / JIRA_TOKEN`, res.status);
     }
     if (res.status === 404) throw new JiraError('ไม่พบการ์ด หรือไม่มีสิทธิ์เห็น (HTTP 404)', 404);
     if (!res.ok) throw new JiraError(`Jira ตอบ HTTP ${res.status}`, res.status);
@@ -209,10 +271,14 @@ async function request(url: string, opts: JiraClientOptions, accept: string): Pr
 const BASE_FIELDS = ['summary', 'issuetype', 'status', 'priority', 'reporter', 'assignee', 'description', 'attachment'];
 
 export async function fetchIssue(key: string, opts: JiraClientOptions): Promise<JiraIssue> {
+  if (!inScope(key, opts.settings)) throw outOfScope(opts.settings);
   const fields = [...BASE_FIELDS, ...opts.settings.keyDetailsFields].join(',');
   const url = `https://${opts.settings.site}/rest/api/3/issue/${key}?expand=renderedFields&fields=${fields}`;
   const res = await request(url, opts, 'application/json');
-  return parseIssue(key, await res.json(), opts.settings);
+  const issue = parseIssue(key, await res.json(), opts.settings);
+  // การ์ดที่ย้าย project แล้ว Jira ยังตอบด้วย key เดิม — ตรวจ key จริงด้วย
+  if (!inScope(issue.key, opts.settings)) throw outOfScope(opts.settings);
+  return issue;
 }
 
 export async function downloadAttachment(url: string, opts: JiraClientOptions): Promise<Buffer> {

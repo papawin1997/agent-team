@@ -235,22 +235,35 @@ Security ถูกเรียกเฉพาะรอบที่ QA ผ่า�
 (ประหยัด API call) — ใช้แยกได้ว่ารอบนั้นเสียเพราะ Security เจอช่องโหว่ ไม่ใช่ QA ไม่ผ่านงานปกติ
 
 ## อ่านการ์ด Jira
-พิมพ์ issue key (เช่น `RTRPMS-1920`) หรือลิงก์ `https://digital-and-technology.atlassian.net/browse/RTRPMS-1920`
-ในข้อความถึง PM (ตอนเล่า requirement, คุยต่อ, ขอแก้) หรือใน `agent-team ask` แล้ว agent-team จะดึงการ์ด
-(Key details = Background Story + Acceptance Criteria และรูปแนบ) ให้ PM/advisor อ่านก่อนตอบ
+พิมพ์ key หรือลิงก์ของการ์ดในข้อความถึง PM (ตอนเล่า requirement, คุยต่อ, ขอแก้) หรือใน `agent-team ask` แล้ว agent-team จะดึงการ์ด
+(Key details = Background Story + Acceptance Criteria และรูปแนบ) ให้ PM/advisor อ่านก่อนตอบ (อ่านอย่างเดียว ไม่แก้การ์ด)
 PM จะถามเฉพาะสิ่งที่การ์ดไม่ชัดหรือขาด และขึ้นต้น goal ด้วย issue key
 
-ตั้ง env ครั้งเดียว (สร้าง token ที่ https://id.atlassian.com/manage-profile/security/api-tokens) แล้วเปิด terminal ใหม่:
+| พิมพ์ | ผล |
+|---|---|
+| `RTRPMS-3468`, `rtrpms-3468` | อ่าน (เลขกี่หลักก็ได้) |
+| `rtrpms 3468`, `RTRPMS3468` | อ่าน (3-5 หลัก) |
+| `การ์ด 3468`, `card 3468`, ทั้งข้อความมีแค่ `3468` | อ่านเป็น project แรกใน `jira.projects` (3-5 หลัก) |
+| `#3468` | อ่านเป็น project แรกใน `jira.projects` (4-5 หลัก) |
+| ลิงก์ `/browse/<KEY>` หรือบอร์ดที่มี `selectedIssue=<KEY>` ของ `jira.site` | อ่าน ถ้า project อยู่ใน scope |
+| เลขในประโยคทั่วไป เช่น `แก้ 3 ไฟล์` | ไม่อ่าน |
+| project อื่น (เช่น RTRED) | ไม่อ่าน และแจ้งว่าอยู่นอก scope (ลิงก์ หรือ key ตัวใหญ่ที่ project ยาว 4 ตัวขึ้นไป) |
+| ลิงก์ของ site อื่น | ไม่อ่าน |
 
-    setx JIRA_EMAIL you@thaibev.com
-    setx JIRA_TOKEN <token>
+ตั้ง token ใน `agent-team.config.json` (ไฟล์นี้ไม่ถูก commit) โดยชี้ไปไฟล์ที่มี email บรรทัดแรกและ API token บรรทัดที่สอง
+(สร้าง token ที่ https://id.atlassian.com/manage-profile/security/api-tokens):
 
-- ดึงเฉพาะ project ใน `jira.projects` (ค่าเริ่มต้น `RTRPMS`) ทั้ง key และลิงก์ project อื่นไม่ถูกดึงเลย
-- เลขเปล่า (`2612`) ไม่นับเป็นการ์ด ; ดึงสูงสุด 3 ใบต่อข้อความ ; รูปแนบสูงสุด 5 รูป (รูปละไม่เกิน 5 MB)
+    { "jira": { "tokenFile": "C:/path/to/jira_token.txt" } }
+
+ไม่ได้ตั้งหรือไม่มีไฟล์จะใช้ env `JIRA_EMAIL` / `JIRA_TOKEN` แทน ส่วนไฟล์ที่ผิดรูปแบบจะเตือนและไม่ใช้ env
+
+- อ่านเฉพาะ project ใน `jira.projects` (ค่าเริ่มต้น `RTRPMS`) ตรวจทั้ง key ที่พิมพ์ key ที่ Jira ตอบกลับ (การ์ดที่ย้าย project) และ cache
+- token ส่งเฉพาะ https ไปยัง `jira.site` ; ดึงสูงสุด 3 ใบต่อข้อความ ; รูปแนบสูงสุด 5 รูป (รูปละไม่เกิน 5 MB)
 - การ์ดและรูปเก็บที่ `.agent-team/jobs/<id>/jira/` (ask: `.agent-team/ask/jira/`) งานเดียวกันไม่ดึงซ้ำ
-- ดึงไม่สำเร็จ (ไม่ได้ตั้ง env, ไม่มีสิทธิ์, ไม่พบ, network) จะเตือนแล้วส่งข้อความเดิมให้ PM ตามปกติ งานไม่หยุด
-- `JIRA_EMAIL` / `JIRA_TOKEN` ไม่ถูกส่งให้ agent และเนื้อหาการ์ดถูกส่งให้ agent ในฐานะข้อมูล ไม่ใช่คำสั่ง
-- ปรับได้ใน `agent-team.config.json`: `{ "jira": { "site": "...", "projects": ["RTRPMS"], "keyDetailsFields": ["customfield_10119", "customfield_10121"] } }`
+- ดึงไม่สำเร็จ (ไม่มี token, ไม่มีสิทธิ์, ไม่พบ, นอก scope, network) จะเตือนแล้วส่งข้อความเดิมให้ PM ตามปกติ งานไม่หยุด
+- token ไม่ถูกส่งให้ agent และเนื้อหาการ์ดถูกส่งให้ agent ในฐานะข้อมูล ไม่ใช่คำสั่ง
+- ข้อจำกัด: scope นี้คุมเฉพาะการอ่านผ่าน agent-team ตัว token ยังมีสิทธิ์ตามบัญชี และ worker/QA ที่รัน node/python ได้ยังอ่านไฟล์ token ในเครื่องได้
+- ปรับได้ใน `agent-team.config.json`: `{ "jira": { "site": "...", "projects": ["RTRPMS"], "keyDetailsFields": ["customfield_10119", "customfield_10121"], "tokenFile": "..." } }`
 
 ## เตือนโควตาและ handoff
 agent-team ใช้โควตา subscription ที่ login ไว้เท่านั้น เมื่อ Claude แจ้งว่าโควตาใกล้เต็ม (เช่น `⚠ โควตา 5 ชม. · ใช้ไป 85% · รีเซ็ต 16:30`)
