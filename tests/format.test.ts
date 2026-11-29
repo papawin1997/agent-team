@@ -49,7 +49,7 @@ describe('formatDesign', () => {
   it('แสดงหัวข้อและ task list', () => {
     const formatted = formatDesign(makeDesign());
     expect(formatted).toContain('--- Design ---');
-    expect(formatted).toContain('[backend] api: task api');
+    expect(formatted).toContain('[Worker-Yim/backend] api: task api');
   });
 
   it('แสดง security notes เมื่อมี', () => {
@@ -109,7 +109,7 @@ describe('formatJobSummary', () => {
     s.progress.api = { ...s.progress.api!, done: true, rounds: 1 };
     s.progress.ui = { ...s.progress.ui!, rounds: 3 };
     expect(formatJobSummary(jobOf('a', s), 1)).toBe(
-      '  1) "todo list" — เฟส BUILD (สร้างงาน/QA), เสร็จ 1/2 task (กำลังทำ ui: QA รอบ 3/5) · รันล่าสุด 2026-09-24 14:10',
+      '  1) "todo list" — เฟส BUILD (สร้างงาน/QA-Nan), เสร็จ 1/2 task (กำลังทำ ui: QA รอบ 3/5) · รันล่าสุด 2026-09-24 14:10',
     );
   });
 
@@ -117,7 +117,7 @@ describe('formatJobSummary', () => {
     const s = newState();
     s.title = 'blog';
     expect(formatJobSummary(jobOf('a', s), 2)).toBe(
-      '  2) "blog" — เฟส REQUIREMENTS (คุย requirements กับ PM) · รันล่าสุด 2026-09-24 14:10',
+      '  2) "blog" — เฟส REQUIREMENTS (คุย requirements กับ PM-Ben) · รันล่าสุด 2026-09-24 14:10',
     );
   });
 

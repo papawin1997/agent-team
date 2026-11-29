@@ -1,9 +1,12 @@
+import { BOT_NAME } from './bot-names';
+import { ROLE_NAMES, type RoleName } from './config';
+
 /** ประเภทข้อความที่ส่งให้ UserIO.say — CliIO ใช้เลือกสี ส่วน headless/log/test ใช้ plainText */
 export type SayKind = 'pm' | 'advisor' | 'agent' | 'system' | 'warn' | 'error' | 'success' | 'menu';
 
-const BLOCK_LABEL: Partial<Record<SayKind, string>> = { pm: 'PM', advisor: 'ADVISOR' };
+const BLOCK_LABEL: Partial<Record<SayKind, string>> = { pm: BOT_NAME.pm, advisor: BOT_NAME.advisor };
 
-/** ข้อความแบบไม่มีสี (headless, log, test, output ที่ไม่ใช่ TTY) — pm/advisor คงรูปแบบเดิม "\n[PM] ...\n" */
+/** ข้อความแบบไม่มีสี (headless, log, test, output ที่ไม่ใช่ TTY) — pm/advisor คงรูปแบบเดิม "\n[ชื่อ] ...\n" */
 export function plainText(text: string, kind?: SayKind): string {
   const label = kind === undefined ? undefined : BLOCK_LABEL[kind];
   return label ? `\n[${label}] ${text}\n` : text;
@@ -88,7 +91,7 @@ function renderBlock(text: string, label: string, color: BadgeColor, s: Styler):
 }
 
 type TagColor = 'brightBlue' | 'magenta' | 'green' | 'yellow' | 'red' | 'cyan';
-const TAG_COLOR: Record<string, TagColor> = {
+const ROLE_COLOR: Record<RoleName, TagColor> = {
   pm: 'cyan',
   planning: 'brightBlue',
   frontend: 'magenta',
@@ -97,11 +100,12 @@ const TAG_COLOR: Record<string, TagColor> = {
   security: 'red',
   advisor: 'magenta',
 };
+const TAG_COLOR = new Map<string, TagColor>(ROLE_NAMES.map((role) => [BOT_NAME[role], ROLE_COLOR[role]]));
 
 function styleAgent(text: string, s: Styler): string {
   return text
     .replace(/^(\s*)\[([^\]]+)\]/, (_m, space: string, tag: string) => {
-      const color = TAG_COLOR[tag.toLowerCase()] ?? 'cyan';
+      const color = TAG_COLOR.get(tag) ?? 'cyan';
       return `${space}${s.bold(s[color](`[${tag}]`))}`;
     })
     .replace(/\bPASS\b/g, s.green('PASS'))
@@ -118,9 +122,9 @@ const styleMenuNumbers = (text: string, s: Styler): string =>
 export function styleSay(text: string, kind: SayKind | undefined, s: Styler): string {
   switch (kind) {
     case 'pm':
-      return renderBlock(text, 'PM', 'cyan', s);
+      return renderBlock(text, BOT_NAME.pm, 'cyan', s);
     case 'advisor':
-      return renderBlock(text, 'ADVISOR', 'magenta', s);
+      return renderBlock(text, BOT_NAME.advisor, 'magenta', s);
     case 'agent':
       return styleAgent(text, s);
     case 'system':

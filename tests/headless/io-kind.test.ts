@@ -11,12 +11,12 @@ afterEach(() => {
 });
 
 describe('HeadlessIO.say kind', () => {
-  it('เขียน event เป็น plainText (pm มี [PM] เหมือนเดิม ไม่มีสี)', () => {
+  it('เขียน event เป็น plainText (pm มี [PM-Ben] เหมือนเดิม ไม่มีสี)', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-team-hio-'));
     dirs.push(dir);
     const io = new HeadlessIO({ dir, idleTimeoutMs: 1000 });
     io.say('สวัสดี', 'pm');
     io.say('ระวัง', 'warn');
-    expect(readEvents(dir).map((e) => e.text)).toEqual(['\n[PM] สวัสดี\n', 'ระวัง']);
+    expect(readEvents(dir).map((e) => e.text)).toEqual(['\n[PM-Ben] สวัสดี\n', 'ระวัง']);
   });
 });

@@ -129,7 +129,7 @@ describe('selectJob', () => {
 
       expect(job.id).toBe(older);
       const menu = io.said.join('\n');
-      expect(menu).toContain('[PM] มีงานค้าง 2 งาน:');
+      expect(menu).toContain('[PM-Ben] มีงานค้าง 2 งาน:');
       expect(menu.indexOf('1) "ใหม่"')).toBeGreaterThanOrEqual(0);
       expect(menu.indexOf('2) "เก่า"')).toBeGreaterThan(menu.indexOf('1) "ใหม่"'));
       expect(menu).toContain('เลือก: r<เลข> = ทำต่องานนั้น   d<เลข> = ลบงานนั้น   n = เริ่มงานใหม่');
@@ -252,7 +252,7 @@ describe('selectJob', () => {
 
       expect(job.id).toBe(real);
       expect(existsSync(repo.jobDir(empty))).toBe(false);
-      expect(io.said.join('\n')).toContain('[PM] มีงานค้าง 1 งาน:');
+      expect(io.said.join('\n')).toContain('[PM-Ben] มีงานค้าง 1 งาน:');
     });
 
     it('งานเปล่าที่ลบไม่สำเร็จ: selectJob ไม่ throw และแสดงเมนูต่อได้ปกติ', async () => {
@@ -290,7 +290,7 @@ describe('selectJob', () => {
 
       expect(job.id).toBe(real);
       expect(existsSync(repo.jobDir(busy))).toBe(true);
-      expect(io.said.join('\n')).toContain('[PM] มีงานค้าง 1 งาน:');
+      expect(io.said.join('\n')).toContain('[PM-Ben] มีงานค้าง 1 งาน:');
     });
 
     it('มีงานอื่นกำลังรัน: r/n ถามยืนยันก่อน ตอบ n แล้วกลับมาเมนู ไม่ lock ไม่สร้างงาน', async () => {

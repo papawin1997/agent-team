@@ -490,7 +490,7 @@ describe('SdkRoleRunner: สถานะระหว่าง agent ทำงา
     await runner.pmTurn({ prompt: 'hi' });
 
     expect(events).toEqual([
-      'start [PM] กำลังคิด',
+      'start [PM-Ben] กำลังคิด',
       'update อ่านไฟล์ src/a.ts',
       'update รันคำสั่ง npm test',
       'stop',
@@ -514,7 +514,7 @@ describe('SdkRoleRunner: สถานะระหว่าง agent ทำงา
     });
 
     expect(events).toEqual([
-      'start [frontend] ui: กำลังทำงาน',
+      'start [Worker-Yim/frontend] ui: กำลังทำงาน',
       'stop',
       'start [Security] api: กำลังตรวจความปลอดภัย',
       'stop',
@@ -526,7 +526,7 @@ describe('SdkRoleRunner: สถานะระหว่าง agent ทำงา
 
     await expect(runner.pmTurn({ prompt: 'hi' })).rejects.toThrow('error_max_turns');
 
-    expect(events).toEqual(['start [PM] กำลังคิด', 'stop', 'start [PM] กำลังคิด', 'stop']);
+    expect(events).toEqual(['start [PM-Ben] กำลังคิด', 'stop', 'start [PM-Ben] กำลังคิด', 'stop']);
   });
 });
 

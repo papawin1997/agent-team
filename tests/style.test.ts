@@ -5,8 +5,8 @@ const s = styler(true);
 const off = styler(false);
 
 describe('plainText', () => {
-  it('pm/advisor คงรูปแบบเดิม "\\n[PM] ...\\n" ส่วน kind อื่นคืนข้อความเดิม', () => {
-    expect(plainText('สวัสดี', 'pm')).toBe('\n[PM] สวัสดี\n');
+  it('pm/advisor คงรูปแบบเดิม "\\n[PM-Ben] ...\\n" ส่วน kind อื่นคืนข้อความเดิม', () => {
+    expect(plainText('สวัสดี', 'pm')).toBe('\n[PM-Ben] สวัสดี\n');
     expect(plainText('ตอบ', 'advisor')).toBe('\n[ADVISOR] ตอบ\n');
     expect(plainText('x', 'warn')).toBe('x');
     expect(plainText('x')).toBe('x');
@@ -35,14 +35,14 @@ describe('styler', () => {
   it('ปิดสี: คืนข้อความเดิม และ badge ไม่มี escape', () => {
     expect(off.bold('a')).toBe('a');
     expect(off.cyan('a')).toBe('a');
-    expect(off.badge('PM', 'cyan')).toBe('▌PM');
+    expect(off.badge('PM-Ben', 'cyan')).toBe('▌PM-Ben');
   });
   it('เปิดสี: ครอบด้วย SGR และปิดด้วยรหัสที่ตรงกัน', () => {
     expect(s.bold('a')).toBe('\x1b[1ma\x1b[22m');
     expect(s.dim('a')).toBe('\x1b[2ma\x1b[22m');
     expect(s.red('a')).toBe('\x1b[31ma\x1b[39m');
     expect(s.cyan('a')).toBe('\x1b[36ma\x1b[39m');
-    expect(s.badge('PM', 'cyan')).toBe('\x1b[1;96m▌PM\x1b[0m');
+    expect(s.badge('PM-Ben', 'cyan')).toBe('\x1b[1;96m▌PM-Ben\x1b[0m');
     expect(s.badge('ADVISOR', 'magenta')).toBe('\x1b[1;95m▌ADVISOR\x1b[0m');
   });
 });
@@ -66,21 +66,23 @@ describe('renderMarkdown', () => {
 describe('styleSay', () => {
   it('pm: แถบ PM สีฟ้า แล้วเนื้อหาเยื้อง 2 ช่อง', () => {
     expect(styleSay('# หัว\nเนื้อหา', 'pm', s)).toBe(
-      `\n${s.badge('PM', 'cyan')}\n  ${s.bold(s.cyan('หัว'))}\n  เนื้อหา\n`,
+      `\n${s.badge('PM-Ben', 'cyan')}\n  ${s.bold(s.cyan('หัว'))}\n  เนื้อหา\n`,
     );
   });
   it('advisor: แถบ ADVISOR สีม่วง บรรทัดว่างไม่เติมช่องว่าง', () => {
     expect(styleSay('a\n\nb', 'advisor', s)).toBe(`\n${s.badge('ADVISOR', 'magenta')}\n  a\n\n  b\n`);
   });
   it('agent: tag ของ role มีสีประจำ PASS เขียว FAIL แดง', () => {
-    expect(styleSay('[QA] t1: PASS (0 issues)', 'agent', s)).toBe(
-      `${s.bold(s.yellow('[QA]'))} t1: ${s.green('PASS')} (0 issues)`,
+    expect(styleSay('[QA-Nan] t1: PASS (0 issues)', 'agent', s)).toBe(
+      `${s.bold(s.yellow('[QA-Nan]'))} t1: ${s.green('PASS')} (0 issues)`,
     );
-    expect(styleSay('[backend] ทำ task t1', 'agent', s)).toBe(`${s.bold(s.green('[backend]'))} ทำ task t1`);
+    expect(styleSay('[Worker-Yim/backend] ทำ task t1', 'agent', s)).toBe(`${s.bold(s.green('[Worker-Yim/backend]'))} ทำ task t1`);
+    expect(styleSay('[Planing-Teddy] x', 'agent', s)).toBe(`${s.bold(s.brightBlue('[Planing-Teddy]'))} x`);
+    expect(styleSay('[Worker-Yim/frontend] x', 'agent', s)).toBe(`${s.bold(s.magenta('[Worker-Yim/frontend]'))} x`);
     expect(styleSay('[Security] t1: FAIL', 'agent', s)).toBe(`${s.bold(s.red('[Security]'))} t1: ${s.red('FAIL')}`);
     expect(styleSay('[unknown] x', 'agent', s)).toBe(`${s.bold(s.cyan('[unknown]'))} x`);
     // planning ใช้ฟ้าสว่าง (94) เพราะน้ำเงินเข้ม (34) อ่านยากบนพื้นมืด
-    expect(styleSay('[planning] x', 'agent', s)).toContain('[94m[planning][39m');
+    expect(styleSay('[Planing-Teddy] x', 'agent', s)).toContain('[94m[Planing-Teddy][39m');
   });
   it('system จาง, warn หนาเหลือง, error หนาแดง, success เขียว, ไม่มี kind = เดิม', () => {
     expect(styleSay('x', 'system', s)).toBe(s.dim('x'));

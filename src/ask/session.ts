@@ -1,3 +1,4 @@
+import { BOT_NAME } from '../bot-names';
 import type { AdvisorRunner, CardEnricher, UserIO } from '../deps';
 import { QuotaStopError } from '../errors';
 import { confirmYesNo } from '../io-util';
@@ -113,7 +114,7 @@ export async function runAsk(deps: AskDeps): Promise<AskOutcome> {
       const { handoff } = written;
       // ถ้าเขียนไฟล์ล้ม writeHandoff แสดงเนื้อหาไปแล้ว
       if (written.saved) showHandoff(handoff);
-      if (await confirmYesNo(io, 'ส่ง handoff นี้ให้ PM เริ่มงานใหม่ไหม? (y/n)\n> ')) return { kind: 'job', handoff };
+      if (await confirmYesNo(io, `ส่ง handoff นี้ให้ ${BOT_NAME.pm} เริ่มงานใหม่ไหม? (y/n)\n> `)) return { kind: 'job', handoff };
       continue;
     }
     if (input.startsWith('/')) {

@@ -1,3 +1,4 @@
+import { BOT_NAME } from '../bot-names';
 import { askNonEmpty, decide } from '../io-util';
 import type { Deps } from '../deps';
 import { DesignError, initProgress, orderTasks } from '../domain';
@@ -63,7 +64,7 @@ export async function runDesign(deps: Deps, state: State): Promise<void> {
     await store.save(state);
     return;
   }
-  throw new DesignError('Planning ส่ง design ที่ไม่ถูกต้องซ้ำ 2 ครั้ง');
+  throw new DesignError(`${BOT_NAME.planning} ส่ง design ที่ไม่ถูกต้องซ้ำ 2 ครั้ง`);
 }
 
 export async function runReview(deps: Deps, state: State): Promise<void> {

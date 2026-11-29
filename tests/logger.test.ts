@@ -140,10 +140,10 @@ describe('LoggingIO.say kind', () => {
     const io = new LoggingIO(inner, logger);
     io.say('สวัสดี', 'pm');
     io.say('ธรรมดา');
-    expect(inner.said).toEqual(['\n[PM] สวัสดี\n', 'ธรรมดา']);
+    expect(inner.said).toEqual(['\n[PM-Ben] สวัสดี\n', 'ธรรมดา']);
     expect(inner.kinds).toEqual(['pm', undefined]);
     expect(events).toEqual([
-      { event: 'say', data: { text: '\n[PM] สวัสดี\n', kind: 'pm' } },
+      { event: 'say', data: { text: '\n[PM-Ben] สวัสดี\n', kind: 'pm' } },
       { event: 'say', data: { text: 'ธรรมดา' } },
     ]);
   });

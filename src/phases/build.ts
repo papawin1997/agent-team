@@ -1,3 +1,4 @@
+import { BOT_NAME } from '../bot-names';
 import type { Deps } from '../deps';
 import { decide } from '../io-util';
 import { isPass, isSecurityPass, orderTasks } from '../domain';
@@ -42,14 +43,14 @@ const isLimitError = (e: unknown): boolean =>
 type Step = 'work' | 'qa' | 'security';
 
 function stepLabel(task: Task, step: Step): string {
-  if (step === 'work') return `worker ${task.owner} (ขั้นทำงาน)`;
-  if (step === 'qa') return 'QA (ขั้นตรวจงาน)';
+  if (step === 'work') return `${BOT_NAME[task.owner]} (ขั้นทำงาน)`;
+  if (step === 'qa') return `${BOT_NAME.qa} (ขั้นตรวจงาน)`;
   return 'Security (ขั้นตรวจความปลอดภัย)';
 }
 
 function stepSayName(task: Task, step: Step): string {
-  if (step === 'work') return task.owner;
-  if (step === 'qa') return 'QA';
+  if (step === 'work') return BOT_NAME[task.owner];
+  if (step === 'qa') return BOT_NAME.qa;
   return 'Security';
 }
 
@@ -374,7 +375,7 @@ async function buildTask(
   for (;;) {
     while (progress.rounds < progress.maxRounds) {
       io.say(
-        `[${task.owner}] ทำ task ${task.id}: ${task.title} (รอบที่ ${progress.rounds + 1}/${progress.maxRounds})`,
+        `[${BOT_NAME[task.owner]}] ทำ task ${task.id}: ${task.title} (รอบที่ ${progress.rounds + 1}/${progress.maxRounds})`,
         'agent',
       );
       const { report, limitHit, securityReviewed } = await runRound(deps, ctx, task, progress, state);
@@ -399,7 +400,7 @@ async function buildTask(
         checks: Object.fromEntries(report.checks.map((c) => [c.name, c.status])),
       });
       if (!limitHit) {
-        io.say(`[QA] ${task.id}: ${passed ? 'PASS' : 'FAIL'} (${report.issues.length} issues)`, 'agent');
+        io.say(`[${BOT_NAME.qa}] ${task.id}: ${passed ? 'PASS' : 'FAIL'} (${report.issues.length} issues)`, 'agent');
       }
       if (passed) {
         progress.done = true;
@@ -448,7 +449,7 @@ async function escalate(
       `ปัญหาที่ค้าง:\n${JSON.stringify(progress.lastReport?.issues ?? [])}\n` +
       (quick
         ? 'สรุปให้ user ฟังเป็นภาษาไทยว่าค้างอะไร และอธิบายตัวเลือก: continue / accept / abort / standard ' +
-          '(ยกระดับเป็น standard: Planning ออกแบบใหม่ ไม่ตรวจ Security design) / full (ยกระดับเป็นแบบเต็ม: Planning ออกแบบใหม่ + ตรวจ Security)'
+          `(ยกระดับเป็น standard: ${BOT_NAME.planning} ออกแบบใหม่ ไม่ตรวจ Security design) / full (ยกระดับเป็นแบบเต็ม: ${BOT_NAME.planning} ออกแบบใหม่ + ตรวจ Security)`
         : 'สรุปให้ user ฟังเป็นภาษาไทยว่าค้างอะไร และอธิบายตัวเลือก: continue / accept / abort'),
   });
   state.pmSessionId = sessionId;
@@ -458,7 +459,7 @@ async function escalate(
   const question =
     `task ${task.id} ไม่ผ่านครบ ${progress.rounds} รอบ (continue = ทำต่ออีก ${extraRounds} รอบ, accept = รับตามสภาพ, abort = ยกเลิก` +
     (quick
-      ? ', standard = ยกระดับเป็น standard (แนะนำ: Planning ออกแบบใหม่ ไม่ตรวจ Security design), full = ยกระดับเป็นแบบเต็ม)'
+      ? `, standard = ยกระดับเป็น standard (แนะนำ: ${BOT_NAME.planning} ออกแบบใหม่ ไม่ตรวจ Security design), full = ยกระดับเป็นแบบเต็ม)`
       : ')');
   const options: readonly Decision[] = quick
     ? ['continue', 'accept', 'abort', 'standard', 'full']

@@ -1,3 +1,4 @@
+import { BOT_NAME } from './bot-names';
 import type { JobInfo } from './jobs';
 import type { Design, Level, QuickTask, Requirements } from './schemas';
 import type { Phase, State } from './state';
@@ -32,7 +33,7 @@ export function formatDesign(d: Design, opts?: { level?: Level }): string {
   const tasks = d.tasks
     .map((t) => {
       const after = t.dependsOn.length > 0 ? ` (ต้องทำหลัง ${t.dependsOn.join(', ')})` : '';
-      return `  - [${t.owner}] ${t.id}: ${t.title}${after}`;
+      return `  - [${BOT_NAME[t.owner]}] ${t.id}: ${t.title}${after}`;
     })
     .join('\n');
   return [
@@ -61,10 +62,10 @@ export function formatQuickTask(task: QuickTask): string {
 }
 
 const PHASE_LABELS: Record<Phase, string> = {
-  REQUIREMENTS: 'คุย requirements กับ PM',
+  REQUIREMENTS: `คุย requirements กับ ${BOT_NAME.pm}`,
   DESIGN: 'ออกแบบ',
   REVIEW: 'รอยืนยัน design',
-  BUILD: 'สร้างงาน/QA',
+  BUILD: `สร้างงาน/${BOT_NAME.qa}`,
   DELIVER: 'รอตรวจรับ',
   DONE: 'เสร็จแล้ว',
   ABORTED: 'ยกเลิกแล้ว',

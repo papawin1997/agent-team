@@ -1,5 +1,6 @@
 import { stdin, stdout } from 'node:process';
 import * as readline from 'node:readline/promises';
+import { BOT_NAME } from './bot-names';
 import { Spinner } from './activity';
 import type { UserIO } from './deps';
 import { colorEnabled, plainText, type SayKind, type Styler, styler, styleSay, stylePrompt } from './style';
@@ -92,7 +93,7 @@ export class CliIO implements UserIO {
 
   async chooseOrText<T extends string>(prompt: string, options: readonly T[]): Promise<T | { text: string }> {
     const menu = options.map((o, i) => `${i + 1}) ${o}${CHOICE_LABELS[o] ? ` (${CHOICE_LABELS[o]})` : ''}`).join('   ');
-    const text = `${prompt}\n${menu}\nหรือพิมพ์คำถาม/ความเห็นถึง PM ก่อนตัดสินใจก็ได้\n> `;
+    const text = `${prompt}\n${menu}\nหรือพิมพ์คำถาม/ความเห็นถึง ${BOT_NAME.pm} ก่อนตัดสินใจก็ได้\n> `;
     const answer = await this.ask(this.style ? `\n${text}` : text);
     const choice = parseChoice(answer, options);
     return choice ?? { text: answer };

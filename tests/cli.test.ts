@@ -125,7 +125,7 @@ describe('CliIO', () => {
     const { io, input, written } = makeIO();
     const result = io.chooseOrText('เลือก', options);
     await vi.waitFor(() => {
-      expect(written()).toContain('หรือพิมพ์คำถาม/ความเห็นถึง PM ก่อนตัดสินใจก็ได้');
+      expect(written()).toContain('หรือพิมพ์คำถาม/ความเห็นถึง PM-Ben ก่อนตัดสินใจก็ได้');
     });
     input.write('ทำไมต้องเลือกแบบนี้\n');
     expect(await result).toEqual({ text: 'ทำไมต้องเลือกแบบนี้' });
@@ -167,23 +167,23 @@ describe('CliIO', () => {
   describe('status (บรรทัดสถานะระหว่าง agent ทำงาน)', () => {
     it('terminal: say ลบบรรทัด spinner ก่อนพิมพ์ แล้ววาดกลับต่อท้าย', () => {
       const { io, written } = makeIO({ terminal: true });
-      io.status.start('[PM] กำลังคิด');
+      io.status.start('[PM-Ben] กำลังคิด');
       io.say('สวัสดี');
-      expect(written()).toContain(`${ERASE_LINE}สวัสดี\n${ERASE_LINE}⠋ [PM] กำลังคิด 0m00s`);
+      expect(written()).toContain(`${ERASE_LINE}สวัสดี\n${ERASE_LINE}⠋ [PM-Ben] กำลังคิด 0m00s`);
     });
 
     it('ไม่ใช่ terminal: พิมพ์บรรทัดเริ่มบรรทัดเดียว ไม่มี escape code', () => {
       const { io, written } = makeIO();
-      io.status.start('[PM] กำลังคิด');
+      io.status.start('[PM-Ben] กำลังคิด');
       io.status.update('อ่านไฟล์ a.ts');
       io.say('สวัสดี');
       io.status.stop();
-      expect(written()).toBe('[PM] กำลังคิด...\nสวัสดี\n');
+      expect(written()).toBe('[PM-Ben] กำลังคิด...\nสวัสดี\n');
     });
 
     it('ask หยุด spinner ก่อนถาม', async () => {
       const { io, input } = makeIO();
-      io.status.start('[QA] T1: กำลังตรวจ');
+      io.status.start('[QA-Nan] T1: กำลังตรวจ');
       const answer = io.ask('q> ');
       expect(io.status.active).toBe(false);
       input.write('ok\n');
@@ -192,16 +192,16 @@ describe('CliIO', () => {
 
     it('close หยุด spinner', () => {
       const { io } = makeIO({ terminal: true });
-      io.status.start('[QA] T1: กำลังตรวจ');
+      io.status.start('[QA-Nan] T1: กำลังตรวจ');
       io.close();
       expect(io.status.active).toBe(false);
     });
   });
 
-  it('ไม่ใส่สี (output ไม่ใช่ TTY): say แบบ pm ได้ "\\n[PM] ...\\n" เหมือนเดิม', async () => {
+  it('ไม่ใส่สี (output ไม่ใช่ TTY): say แบบ pm ได้ "\\n[PM-Ben] ...\\n" เหมือนเดิม', async () => {
     const { io, written } = makeIO();
     io.say('สวัสดี', 'pm');
-    await vi.waitFor(() => expect(written()).toContain('\n[PM] สวัสดี\n\n'));
+    await vi.waitFor(() => expect(written()).toContain('\n[PM-Ben] สวัสดี\n\n'));
     expect(written()).not.toContain('\x1b[');
   });
 

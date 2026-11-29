@@ -1,3 +1,4 @@
+import { BOT_NAME } from './bot-names';
 import type { RoleName } from './config';
 
 /** รับสถานะของ agent ที่กำลังทำงาน (CliIO แสดงเป็น spinner) */
@@ -65,22 +66,22 @@ export function describeToolUse(name: string, input: unknown): string {
   }
 }
 
-/** ชื่อที่ขึ้นในบรรทัดสถานะ worker ใช้ชื่อ role ตรง ๆ เหมือนข้อความใน phases/build.ts */
+/** ชื่อที่ขึ้นในบรรทัดสถานะ ชื่อมาจาก bot-names.ts เหมือนข้อความใน phases/build.ts */
 export function agentLabel(role: RoleName, taskId?: string): string {
   const task = taskId ? ` ${taskId}:` : '';
   switch (role) {
     case 'pm':
-      return '[PM] กำลังคิด';
+      return `[${BOT_NAME.pm}] กำลังคิด`;
     case 'planning':
-      return '[Planning] กำลังออกแบบ';
+      return `[${BOT_NAME.planning}] กำลังออกแบบ`;
     case 'qa':
-      return `[QA]${task} กำลังตรวจ`;
+      return `[${BOT_NAME.qa}]${task} กำลังตรวจ`;
     case 'security':
-      return taskId ? `[Security]${task} กำลังตรวจความปลอดภัย` : '[Security] กำลังตรวจ design';
+      return taskId ? `[${BOT_NAME.security}]${task} กำลังตรวจความปลอดภัย` : `[${BOT_NAME.security}] กำลังตรวจ design`;
     case 'advisor':
-      return '[ADVISOR] กำลังคิด';
+      return `[${BOT_NAME.advisor}] กำลังคิด`;
     default:
-      return `[${role}]${task} กำลังทำงาน`;
+      return `[${BOT_NAME[role]}]${task} กำลังทำงาน`;
   }
 }
 

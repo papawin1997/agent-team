@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { BOT_NAME } from './bot-names';
 import { parseArgs } from './args';
 import { HandoffStore } from './ask/handoff-store';
 import { askJobPrompt, runAsk } from './ask/session';
@@ -135,7 +136,7 @@ async function main(): Promise<void> {
         return;
       }
       job = created;
-      loggingIO.say(`เริ่มงานใหม่ "${outcome.handoff.title}" (${job.id}) — ส่ง handoff ให้ PM แล้ว`, 'success');
+      loggingIO.say(`เริ่มงานใหม่ "${outcome.handoff.title}" (${job.id}) — ส่ง handoff ให้ ${BOT_NAME.pm} แล้ว`, 'success');
     } else {
       job = await selectJob(repo, loggingIO, { resume: args.resume });
     }
