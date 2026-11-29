@@ -431,3 +431,26 @@ describe('PM กับการ์ด Jira', () => {
     expect(pm).toContain('begin "goal" with the issue key');
   });
 });
+
+describe('worker: วินัยแก้ให้เล็กที่สุดแต่ครบ', () => {
+  it.each(['frontend', 'backend'] as const)('%s ได้กฎครบทุกข้อ', (role) => {
+    const p = SYSTEM_PROMPTS[role];
+    expect(p).toContain('find everything the change must reach: callers, tests, fixtures, config, exports');
+    expect(p).toContain('Do not add a dependency for a few lines');
+    expect(p).toContain('No abstraction, option or "for later" code');
+    expect(p).toContain('Remove only imports, variables or functions your change made unused');
+    expect(p).toContain('Never cut validation at trust boundaries');
+    expect(p).toContain('You cannot ask the user');
+    expect(p).toContain('state the assumption in summary');
+  });
+
+  it('ไม่ทับกฎเดิม: เทสต์ก่อน และ JSON result ยังเป็นบรรทัดสุดท้าย', () => {
+    const p = SYSTEM_PROMPTS.backend;
+    expect(p).toContain('first write tests for the acceptance criteria');
+    expect(p.split('\n').at(-1)).toContain('Finish by returning the JSON result');
+  });
+
+  it.each(ROLE_NAMES.filter((r) => r !== 'frontend' && r !== 'backend'))('%s ไม่ได้กฎของ worker', (role) => {
+    expect(SYSTEM_PROMPTS[role]).not.toContain('smallest complete change');
+  });
+});
