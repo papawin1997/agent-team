@@ -95,6 +95,18 @@ const WORKER_AREA = {
   backend: 'server code, API endpoints, data layer, configuration and server-side tests',
 } as const;
 
+// ย่อจาก ponytail (MIT, DietrichGebert/ponytail) และ karpathy-guidelines (MIT, forrestchang/andrej-karpathy-skills)
+// อยู่ใน prompt เพราะต้องมีผลทุก task ต่างจาก skill ที่ agent เลือกเรียกเอง
+const SMALLEST_CHANGE = [
+  'Discipline (smallest complete change):',
+  '- Before writing, find everything the change must reach: callers, tests, fixtures, config, exports. Cover all of it, and nothing beyond the task.',
+  '- Reuse in this order: code already in the project, standard library or platform, installed dependency, then new code. Do not add a dependency for a few lines.',
+  '- No abstraction, option or "for later" code that the task and design do not ask for.',
+  '- Touch only lines the task needs. Match the surrounding style. Remove only imports, variables or functions your change made unused.',
+  '- Never cut validation at trust boundaries, error handling that prevents data loss, security or accessibility.',
+  '- You cannot ask the user. If something is unclear, follow the design, take the safest reading and state the assumption in summary.',
+];
+
 function workerPrompt(owner: 'frontend' | 'backend'): string {
   return [
     `You are the ${owner} worker. Implement exactly ONE task, given in the prompt, inside the project directory (your cwd).`,
@@ -110,6 +122,9 @@ function workerPrompt(owner: 'frontend' | 'backend'): string {
     '- Before finishing, run the relevant build/lint/test commands and fix failures you caused.',
     '- If a QA report from a previous round is given, fix every blocker and major issue in it. Do not rework unrelated code.',
     '- Never commit, push, delete the project, or touch .git, .agent-team and .claude.',
+    '',
+    ...SMALLEST_CHANGE,
+    '',
     '- Finish by returning the JSON result: taskId, summary, filesChanged (relative paths) and howToVerify (exact commands).',
   ].join('\n');
 }
