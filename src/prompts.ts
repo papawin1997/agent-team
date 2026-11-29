@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { RoleName } from './config';
 import type { PlanInput, QaInput, SecurityDesignInput, WorkInput } from './deps';
+import { readRoleSkill } from './role-skill';
 import type { Design, Task } from './schemas';
 import type { RoundDiff } from './snapshot';
 
@@ -82,12 +83,9 @@ const PLANNING_PROMPT = [
   '- dataModel: entities and fields. Write "n/a" if there is none.',
   '- tasks: small and independently verifiable. Each has a unique kebab-case id, owner "frontend" or "backend", dependsOn (ids, acyclic), a description detailed enough for a worker who never saw the requirements conversation, and acceptanceCriteria that QA can check by running code or tests.',
   '- If a previous design exists, keep the ids of unchanged tasks and set changed=false for them; set changed=true for new or modified tasks. In a first design every task has changed=true.',
-  '- Size every task so one worker can finish it in a single session.',
-  '- In each task description, name the files you expect it to create or change.',
-  '- Every acceptance criterion must be checkable by running a test or a command; name the tests the worker should write.',
-  '- Never include a commit step.',
-  '- Before answering, re-read the requirements and check that every feature and acceptance criterion is covered by a task; fix gaps yourself.',
   '- Do not write code.',
+  '',
+  readRoleSkill('team-planning'),
 ].join('\n');
 
 const WORKER_AREA = {

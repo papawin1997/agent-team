@@ -15,6 +15,10 @@ skill ส่วนใหญ่ sync มาจาก https://github.com/papawin19
 - sync เสร็จแล้วตรวจ diff และ commit เอง
 - `licenses/` คัดมาจากต้นทาง (skill ชุด tb-* ดัดแปลงจาก superpowers ซึ่งเป็น MIT)
 
+## skill ประจำ role
+`team-planning` เขียนเองสำหรับ Planning โค้ดใส่ใน system prompt ทุกครั้ง (`src/role-skill.ts`) ไม่ต้องเปิดใน config ห้ามลบหรือเปลี่ยนชื่อ
+หัวข้อและกฎหลักมีเทสต์ยึดไว้ที่ `tests/role-skill.test.ts` และยาวได้ไม่เกิน 6 KB
+
 ## เปิดให้ role ใช้
 ค่าเริ่มต้นไม่เปิด skill ให้ role ใด เปิดผ่าน `agent-team.config.json` ที่ราก repo:
 

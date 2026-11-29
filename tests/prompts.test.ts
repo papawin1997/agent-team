@@ -12,6 +12,7 @@ import {
   SYSTEM_PROMPTS,
   taskScopedDesign,
 } from '../src/prompts';
+import { readRoleSkill } from '../src/role-skill';
 import { failReport, makeDesign, makeRequirements, makeTask } from './helpers/builders';
 
 const task = makeTask('api');
@@ -416,8 +417,11 @@ describe('วินัยจาก skill: QA, Security และตรวจร�
   it('system prompt แต่ละ role ยาวขึ้นไม่เกิน 1,500 ตัวอักษร', () => {
     // ความยาวก่อนเพิ่มวินัย (วัดเมื่อ 2026-11-05)
     const before = { pm: 3231, planning: 1093, frontend: 1073, backend: 1085, qa: 1891, security: 1637, advisor: 842 };
+    // skill ประจำ role มีเพดานของตัวเองใน role-skill.test.ts
+    const skill = readRoleSkill('team-planning');
     for (const role of ROLE_NAMES) {
-      expect(SYSTEM_PROMPTS[role].length - before[role]).toBeLessThanOrEqual(1500);
+      const own = SYSTEM_PROMPTS[role].replace(skill, '');
+      expect(own.length - before[role]).toBeLessThanOrEqual(1500);
     }
   });
 });
