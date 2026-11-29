@@ -301,12 +301,13 @@ Security เพิ่มการเรียก Sonnet 1 ครั้งต่�
 ## Skills
 ทุก role มีวินัยย่อจาก skill ชุด tb-* อยู่ใน system prompt แล้ว (เขียนเทสต์ก่อน, หาต้นเหตุก่อนแก้, QA ไล่ code path จริง ฯลฯ) โดยไม่ต้องเปิด skill
 worker (frontend/backend) มีวินัย "แก้ให้เล็กที่สุดแต่ครบ" ย่อจาก `ponytail` และ `karpathy-guidelines` เพิ่มด้วย
+Planning มี skill ประจำตัวที่ `skills/skills/team-planning/SKILL.md` ระบบใส่ใน system prompt ทุกครั้ง ไม่ต้องเปิดใน config
+แก้ไฟล์แล้วมีผลตอนเปิด agent-team ครั้งถัดไป ถ้าไฟล์หายหรือว่าง agent-team จะแจ้ง error และไม่เริ่มทำงาน
 
 ถ้าอยากให้ agent ใช้ skill ฉบับเต็ม เปิดต่อ role ได้ (ค่าเริ่มต้นไม่เปิด และไม่โหลด skill/hook/CLAUDE.md ส่วนตัวใน `~/.claude`):
 
     { "roles": {
         "pm": { "skills": ["team:tb-brainstorming"] },
-        "planning": { "skills": ["team:tb-writing-plans"] },
         "frontend": { "skills": ["team:tb-test-driven-development"] },
         "backend": { "skills": ["team:tb-test-driven-development", "team:tb-investigate-error"] },
         "qa": { "skills": ["team:tb-scrutinize", "team:review-angular"] } } }
