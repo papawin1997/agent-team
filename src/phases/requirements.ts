@@ -1,3 +1,4 @@
+import { BOT_NAME } from '../bot-names';
 import type { Deps, LevelHintState } from '../deps';
 import { QuotaStopError } from '../errors';
 import { formatRequirements } from '../format';
@@ -36,8 +37,8 @@ export async function runRequirements(
   };
 
   const opening = state.pmSessionId
-    ? 'พิมพ์ข้อความถึง PM เพื่อคุยต่อ\n> '
-    : 'คุณอยากได้ระบบอะไร? เล่า requirement ให้ PM ฟังได้เลย\n> ';
+    ? `พิมพ์ข้อความถึง ${BOT_NAME.pm} เพื่อคุยต่อ\n> `
+    : `คุณอยากได้ระบบอะไร? เล่า requirement ให้ ${BOT_NAME.pm} ฟังได้เลย\n> `;
   const rawPrompt = state.pendingPrompt ?? (await askNonEmpty(io, opening));
   const first = await fromUser(rawPrompt);
   let prompt = first.prompt;
@@ -69,7 +70,7 @@ export async function runRequirements(
       }
       // PM ล้ม (เช่นส่ง JSON ไม่ผ่านซ้ำ) ไม่ควรทำให้ทั้ง run หยุด: ให้ user ส่งข้อความเดิมซ้ำหรือพิมพ์ใหม่
       io.say(
-        `\n[PM] PM ตอบไม่สำเร็จ (${e instanceof Error ? e.message : String(e)}) — ` +
+        `\n[${BOT_NAME.pm}] ${BOT_NAME.pm} ตอบไม่สำเร็จ (${e instanceof Error ? e.message : String(e)}) — ` +
           'กด Enter เพื่อส่งข้อความเดิมอีกครั้ง หรือพิมพ์ข้อความใหม่\n',
         'error',
       );

@@ -1,3 +1,4 @@
+import { BOT_NAME } from './bot-names';
 import type { Deps } from './deps';
 import { initProgress, quickDesign, QUICK_TASK_ID } from './domain';
 import { formatQuickTask, formatRequirements } from './format';
@@ -153,7 +154,7 @@ export async function decideLevel(
   let turn = first;
   const show = (t: PmTurn): void => {
     if (t.quickTask) io.say(formatQuickTask(t.quickTask));
-    if (t.levelReason) io.say(`ระดับที่ PM เสนอ: ${t.level ?? 'full'} — ${t.levelReason}`, 'system');
+    if (t.levelReason) io.say(`ระดับที่ ${BOT_NAME.pm} เสนอ: ${t.level ?? 'full'} — ${t.levelReason}`, 'system');
   };
   const warn = (f: readonly RiskCategory[]): void => {
     if (f.length) io.say(`⚠ งานนี้แตะเรื่อง ${f.join(', ')} — แนะนำ full (มีขั้นออกแบบและตรวจ Security)`, 'warn');
@@ -202,11 +203,11 @@ export async function decideLevel(
     // ห้ามยอมรับ quick แบบเงียบ ๆ
     if (offersStandard(deps, turn)) {
       // PM เปลี่ยนไปเสนอ standard แทน (เช่น --standard บังคับ) — ถามใหม่ด้วยตัวเลือกของ turn นั้นแทนที่จะรับ quick เงียบ ๆ
-      io.say('PM เปลี่ยนข้อเสนอเป็น standard แล้ว', 'system');
+      io.say(`${BOT_NAME.pm} เปลี่ยนข้อเสนอเป็น standard แล้ว`, 'system');
       return decideLevel(deps, state, turn, userRisk, true);
     }
     // ไม่เสนอ standard ด้วย (เหลือแค่ full) — บอก user แล้วถามยืนยันแบบ full ตามปกติ
-    io.say('PM เปลี่ยนข้อเสนอเป็น full แล้ว', 'system');
+    io.say(`${BOT_NAME.pm} เปลี่ยนข้อเสนอเป็น full แล้ว`, 'system');
     return confirmAsFull(deps, state, turn, flags);
   }
 

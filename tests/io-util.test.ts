@@ -99,13 +99,13 @@ describe('decide', () => {
     expect(runner.calls).toHaveLength(0);
   });
 
-  it('PM ตอบไม่สำเร็จระหว่างถามคำถาม -> ไม่ทำให้ decide พัง แสดงข้อความเตือนแล้วถามใหม่ได้ต่อ', async () => {
+  it('PM-Ben ตอบไม่สำเร็จระหว่างถามคำถาม -> ไม่ทำให้ decide พัง แสดงข้อความเตือนแล้วถามใหม่ได้ต่อ', async () => {
     const { deps, io } = makeDeps({}, ['คำถามแรก', 'confirm']);
     const state = newState();
     const result = await decide(deps, state, 'ยืนยันไหม?', ['confirm', 'revise'] as const);
 
     expect(result).toBe('confirm');
-    expect(io.said.some((s) => s.includes('ถาม PM ไม่สำเร็จ'))).toBe(true);
+    expect(io.said.some((s) => s.includes('ถาม PM-Ben ไม่สำเร็จ'))).toBe(true);
   });
 
   it('ทำงานถูกต้องเมื่อ io เป็น LoggingIO ห่อ IO อื่นไว้ (composition จริงที่ใช้ตอน production)', async () => {
@@ -165,16 +165,16 @@ describe('decide', () => {
     expect(result).toBe('confirm');
     expect(io.said.some((s) => s.includes('คำตอบ'))).toBe(true);
     expect(io.said.some((s) => s.includes('บันทึกสถานะไม่สำเร็จ'))).toBe(true);
-    expect(io.said.some((s) => s.includes('ถาม PM ไม่สำเร็จ'))).toBe(false);
+    expect(io.said.some((s) => s.includes('ถาม PM-Ben ไม่สำเร็จ'))).toBe(false);
   });
 });
 
 describe('decide: kind ของข้อความ', () => {
-  it('คำตอบ PM ส่ง kind pm (ข้อความใน said ยังเป็น "\n[PM] ...\n")', async () => {
+  it('คำตอบ PM ส่ง kind pm (ข้อความใน said ยังเป็น "\n[PM-Ben] ...\n")', async () => {
     const { deps, io } = makeDeps({ pm: [asking('ตอบคำถาม')] }, ['ถามหน่อย', 'confirm']);
     const state = newState();
     expect(await decide(deps, state, 'ยืนยัน?', ['confirm', 'revise'] as const)).toBe('confirm');
-    const i = io.said.indexOf('\n[PM] ตอบคำถาม\n');
+    const i = io.said.indexOf('\n[PM-Ben] ตอบคำถาม\n');
     expect(i).toBeGreaterThanOrEqual(0);
     expect(io.kinds[i]).toBe('pm');
   });
@@ -182,7 +182,7 @@ describe('decide: kind ของข้อความ', () => {
   it('PM ล้ม: ข้อความ error ส่ง kind error', async () => {
     const { deps, io } = makeDeps({ pm: [] }, ['ถามหน่อย', 'confirm']);
     await decide(deps, newState(), 'ยืนยัน?', ['confirm', 'revise'] as const);
-    const i = io.said.findIndex((t) => t.includes('ถาม PM ไม่สำเร็จ'));
+    const i = io.said.findIndex((t) => t.includes('ถาม PM-Ben ไม่สำเร็จ'));
     expect(io.kinds[i]).toBe('error');
   });
 });

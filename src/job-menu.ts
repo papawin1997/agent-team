@@ -1,3 +1,4 @@
+import { BOT_NAME } from './bot-names';
 import type { StateStore, UserIO } from './deps';
 import { codeChangedWarning, formatJobSummary, jobTitle } from './format';
 import { confirmYesNo } from './io-util';
@@ -79,7 +80,7 @@ async function resumeLatest(repo: JobRepository, io: UserIO, pending: readonly J
 
 function renderMenu(pending: readonly JobInfo[], all: readonly JobInfo[]): string {
   const lines = pending.map((job, i) => formatJobSummary(job, i + 1, codeChangedWarning(job, all)));
-  return [`[PM] มีงานค้าง ${pending.length} งาน:`, ...lines, MENU_HELP].join('\n');
+  return [`[${BOT_NAME.pm}] มีงานค้าง ${pending.length} งาน:`, ...lines, MENU_HELP].join('\n');
 }
 
 function lockedMessage(repo: JobRepository, job: JobInfo): string {

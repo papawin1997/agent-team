@@ -1,5 +1,6 @@
 import { Box, render, Static, Text, useInput, useStdout } from 'ink';
 import React, { useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
+import { BOT_NAME } from '../bot-names';
 import { formatElapsed } from '../activity';
 import type { QuotaBadge } from '../quota';
 import { runningBlock } from './agent-block';
@@ -13,7 +14,7 @@ const h = React.createElement;
 
 export const HINT = 'Enter ส่ง · \\ แล้ว Enter ขึ้นบรรทัด · ↑↓ ประวัติ · Esc ล้าง · Ctrl+C หยุด';
 export const BUSY_NOTICE = 'agent กำลังทำงาน — ข้อความยังอยู่ในช่องพิมพ์ ส่งได้เมื่อมีคำถามถัดไป';
-export const TEXT_ROW_PLACEHOLDER = 'พิมพ์ข้อความถึง PM…';
+export const TEXT_ROW_PLACEHOLDER = `พิมพ์ข้อความถึง ${BOT_NAME.pm}…`;
 const MENU_HINT = '↑↓ เลือก · Enter ยืนยัน · เลข 1-9 · Tab หรือพิมพ์ตัวอักษร = ไปช่องพิมพ์';
 const MENU_TEXT_HINT = 'Enter ส่ง · ↑ กลับไปตัวเลือก · Esc ล้าง/กลับ · \\ แล้ว Enter ขึ้นบรรทัด';
 const FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];

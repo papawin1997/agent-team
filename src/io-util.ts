@@ -1,3 +1,4 @@
+import { BOT_NAME } from './bot-names';
 import type { Deps, UserIO } from './deps';
 import { rethrowQuotaStop } from './errors';
 import type { PmTurn } from './schemas';
@@ -40,7 +41,7 @@ export async function decide<T extends string>(
       state.pmSessionId = response.sessionId;
     } catch (e) {
       rethrowQuotaStop(e);
-      io.say(`\n[PM] ถาม PM ไม่สำเร็จ (${e instanceof Error ? e.message : String(e)}) — ลองถามใหม่หรือเลือกตัวเลือกได้เลย\n`, 'error');
+      io.say(`\n[${BOT_NAME.pm}] ถาม ${BOT_NAME.pm} ไม่สำเร็จ (${e instanceof Error ? e.message : String(e)}) — ลองถามใหม่หรือเลือกตัวเลือกได้เลย\n`, 'error');
       continue;
     }
     io.say(turn.message, 'pm');
@@ -48,7 +49,7 @@ export async function decide<T extends string>(
     try {
       await store.save(state);
     } catch (e) {
-      io.say(`\n[PM] บันทึกสถานะไม่สำเร็จ (${e instanceof Error ? e.message : String(e)}) — คำตอบข้างบนยังใช้ได้ แต่อาจไม่ถูกบันทึกลงดิสก์\n`, 'error');
+      io.say(`\n[${BOT_NAME.pm}] บันทึกสถานะไม่สำเร็จ (${e instanceof Error ? e.message : String(e)}) — คำตอบข้างบนยังใช้ได้ แต่อาจไม่ถูกบันทึกลงดิสก์\n`, 'error');
     }
   }
 }

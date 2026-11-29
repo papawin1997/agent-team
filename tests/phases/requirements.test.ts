@@ -122,7 +122,7 @@ describe('runRequirements', () => {
     state.pmSessionId = 'pm-session';
     await runRequirements(deps, state);
 
-    expect(io.asked[0]).toBe('พิมพ์ข้อความถึง PM เพื่อคุยต่อ\n> ');
+    expect(io.asked[0]).toBe('พิมพ์ข้อความถึง PM-Ben เพื่อคุยต่อ\n> ');
   });
 
   it('พิมพ์คำถามแทนการเลือก confirm/revise -> PM ตอบก่อน แล้วถามใหม่จนกว่าจะเลือกจริง', async () => {
@@ -200,7 +200,7 @@ describe('runRequirements', () => {
     expect(store.artifacts.get('design.json')).toEqual(state.design);
     expect(store.artifacts.get('requirements.json')).toEqual(makeRequirements());
     expect(io.said.join('\n')).toContain('--- งานแบบ quick (1 task) ---');
-    expect(io.said.join('\n')).toContain('ระดับที่ PM เสนอ: quick — แก้ไฟล์เดียว');
+    expect(io.said.join('\n')).toContain('ระดับที่ PM-Ben เสนอ: quick — แก้ไฟล์เดียว');
     expect(events.find((e) => e.event === 'level.decided')?.data).toEqual({
       level: 'quick',
       by: 'pm',
@@ -290,7 +290,7 @@ describe('runRequirements', () => {
     expect(pmInput(runner3, 0).prompt).toBe('[ผู้ใช้ขอโหมด quick ถ้างานเข้าเกณฑ์]\nขอ C');
   });
 
-  it('PM เปลี่ยนข้อเสนอเป็น full ระหว่างตัดสินใจ quick: ไม่รับ quick แบบเงียบ ๆ ถามยืนยันแบบ full แทน', async () => {
+  it('PM-Ben เปลี่ยนข้อเสนอเป็น full ระหว่างตัดสินใจ quick: ไม่รับ quick แบบเงียบ ๆ ถามยืนยันแบบ full แทน', async () => {
     const events: { event: string; data?: Record<string, unknown> }[] = [];
     const { deps, io } = makeDeps(
       { pm: [quickProposal(), proposal()] },
@@ -300,14 +300,14 @@ describe('runRequirements', () => {
     const state = newState();
     await runRequirements(deps, state);
 
-    expect(io.said.join('\n')).toContain('PM เปลี่ยนข้อเสนอเป็น full แล้ว');
+    expect(io.said.join('\n')).toContain('PM-Ben เปลี่ยนข้อเสนอเป็น full แล้ว');
     expect(state.phase).toBe('DESIGN');
     expect(state.level).toBe('full');
     expect(state.quickTask).toBeUndefined();
     expect(events.find((e) => e.event === 'level.decided')?.data).toMatchObject({ level: 'full', by: 'pm' });
   });
 
-  it('PM เปลี่ยนข้อเสนอเป็น standard ระหว่างตัดสินใจ quick: ไม่รับ quick แบบเงียบ ๆ ถามใหม่ด้วยตัวเลือก standard ไม่พิมพ์ข้อความซ้ำ', async () => {
+  it('PM-Ben เปลี่ยนข้อเสนอเป็น standard ระหว่างตัดสินใจ quick: ไม่รับ quick แบบเงียบ ๆ ถามใหม่ด้วยตัวเลือก standard ไม่พิมพ์ข้อความซ้ำ', async () => {
     const events: { event: string; data?: Record<string, unknown> }[] = [];
     const { deps, io } = makeDeps(
       { pm: [quickProposal(), standardProposal()] },
@@ -317,12 +317,12 @@ describe('runRequirements', () => {
     const state = newState();
     await runRequirements(deps, state);
 
-    expect(io.said.join('\n')).toContain('PM เปลี่ยนข้อเสนอเป็น standard แล้ว');
+    expect(io.said.join('\n')).toContain('PM-Ben เปลี่ยนข้อเสนอเป็น standard แล้ว');
     expect(state.phase).toBe('DESIGN');
     expect(state.level).toBe('standard');
     expect(state.quickTask).toBeUndefined();
     expect(events.find((e) => e.event === 'level.decided')?.data).toMatchObject({ level: 'standard', by: 'pm' });
-    expect(io.said.filter((s) => s.includes('ระดับที่ PM เสนอ: standard')).length).toBe(1);
+    expect(io.said.filter((s) => s.includes('ระดับที่ PM-Ben เสนอ: standard')).length).toBe(1);
   });
 
   it('risk flags เปลี่ยนระหว่างตัดสินใจ quick (ยังเสนอ quick อยู่): เตือนใหม่และ log flags ล่าสุด', async () => {
@@ -346,7 +346,7 @@ describe('runRequirements', () => {
     });
   });
 
-  it('PM เปลี่ยนข้อเสนอเป็น full ระหว่างตัดสินใจ quick โดย requirements ใหม่เสี่ยง: log riskFlags ล่าสุด (ไม่ใช่ [])', async () => {
+  it('PM-Ben เปลี่ยนข้อเสนอเป็น full ระหว่างตัดสินใจ quick โดย requirements ใหม่เสี่ยง: log riskFlags ล่าสุด (ไม่ใช่ [])', async () => {
     const events: { event: string; data?: Record<string, unknown> }[] = [];
     const risky = { ...makeRequirements(), goal: 'เพิ่มปุ่ม login' };
     const { deps, io } = makeDeps(
@@ -357,7 +357,7 @@ describe('runRequirements', () => {
     const state = newState();
     await runRequirements(deps, state);
 
-    expect(io.said.join('\n')).toContain('PM เปลี่ยนข้อเสนอเป็น full แล้ว');
+    expect(io.said.join('\n')).toContain('PM-Ben เปลี่ยนข้อเสนอเป็น full แล้ว');
     expect(state.phase).toBe('DESIGN');
     expect(state.level).toBe('full');
     expect(events.find((e) => e.event === 'level.decided')?.data).toEqual({
@@ -580,7 +580,7 @@ describe('runRequirements', () => {
     expect(state.level).toBe('full');
   });
 
-  describe('PM ตอบไม่สำเร็จ ไม่ทำให้ทั้ง run หยุด', () => {
+  describe('PM-Ben ตอบไม่สำเร็จ ไม่ทำให้ทั้ง run หยุด', () => {
     it('กด Enter = ส่งข้อความเดิมให้ PM อีกครั้ง', async () => {
       const { deps, runner, io } = makeDeps({ pm: [proposal()] }, ['อยากได้ todo list', '', 'confirm']);
       vi.spyOn(runner, 'pmTurn').mockRejectedValueOnce(new Error('pm: error_max_structured_output_retries'));
@@ -590,7 +590,7 @@ describe('runRequirements', () => {
 
       expect(state.phase).toBe('DESIGN');
       expect(pmInput(runner, 0).prompt).toBe('อยากได้ todo list');
-      expect(io.said.join('\n')).toContain('PM ตอบไม่สำเร็จ (pm: error_max_structured_output_retries)');
+      expect(io.said.join('\n')).toContain('PM-Ben ตอบไม่สำเร็จ (pm: error_max_structured_output_retries)');
     });
 
     it('พิมพ์ข้อความใหม่ = ส่งข้อความใหม่แทน', async () => {

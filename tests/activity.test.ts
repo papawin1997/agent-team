@@ -39,11 +39,11 @@ describe('describeToolUse', () => {
 
 describe('agentLabel', () => {
   it.each([
-    ['pm', undefined, '[PM] กำลังคิด'],
-    ['planning', undefined, '[Planning] กำลังออกแบบ'],
-    ['backend', 'T2', '[backend] T2: กำลังทำงาน'],
-    ['frontend', 'ui', '[frontend] ui: กำลังทำงาน'],
-    ['qa', 'T2', '[QA] T2: กำลังตรวจ'],
+    ['pm', undefined, '[PM-Ben] กำลังคิด'],
+    ['planning', undefined, '[Planing-Teddy] กำลังออกแบบ'],
+    ['backend', 'T2', '[Worker-Yim/backend] T2: กำลังทำงาน'],
+    ['frontend', 'ui', '[Worker-Yim/frontend] ui: กำลังทำงาน'],
+    ['qa', 'T2', '[QA-Nan] T2: กำลังตรวจ'],
     ['security', 'T2', '[Security] T2: กำลังตรวจความปลอดภัย'],
     ['security', undefined, '[Security] กำลังตรวจ design'],
   ] as const)('%s %s -> %s', (role, taskId, expected) => {
@@ -96,19 +96,19 @@ describe('Spinner', () => {
 
   it('terminal: วาดบรรทัดเดียวทับที่เดิม พร้อม frame เวลา และ detail', () => {
     const { spinner, writes, advance } = setup();
-    spinner.start('[QA] T2: กำลังตรวจ');
-    expect(writes.at(-1)).toBe(`${ERASE_LINE}⠋ [QA] T2: กำลังตรวจ 0m00s`);
+    spinner.start('[QA-Nan] T2: กำลังตรวจ');
+    expect(writes.at(-1)).toBe(`${ERASE_LINE}⠋ [QA-Nan] T2: กำลังตรวจ 0m00s`);
     advance(83_000);
-    expect(writes.at(-1)).toBe(`${ERASE_LINE}⠙ [QA] T2: กำลังตรวจ 1m23s`);
+    expect(writes.at(-1)).toBe(`${ERASE_LINE}⠙ [QA-Nan] T2: กำลังตรวจ 1m23s`);
     spinner.update('อ่านไฟล์ a.ts');
-    expect(writes.at(-1)).toBe(`${ERASE_LINE}⠙ [QA] T2: กำลังตรวจ 1m23s · อ่านไฟล์ a.ts`);
+    expect(writes.at(-1)).toBe(`${ERASE_LINE}⠙ [QA-Nan] T2: กำลังตรวจ 1m23s · อ่านไฟล์ a.ts`);
     expect(writes.join('')).not.toContain('\n');
     expect(spinner.active).toBe(true);
   });
 
   it('stop ลบบรรทัดและหยุด timer', () => {
     const { spinner, writes, advance, cleared, hasTimer } = setup();
-    spinner.start('[PM] กำลังคิด');
+    spinner.start('[PM-Ben] กำลังคิด');
     spinner.stop();
     expect(writes.at(-1)).toBe(ERASE_LINE);
     expect(cleared).toEqual(['h']);
@@ -123,7 +123,7 @@ describe('Spinner', () => {
 
   it('ตัดบรรทัดไม่ให้เกินความกว้าง terminal - 1', () => {
     const { spinner, writes } = setup({ columns: 20 });
-    spinner.start(`[backend] ${'ก'.repeat(50)}`);
+    spinner.start(`[Worker-Yim/backend] ${'ก'.repeat(50)}`);
     const line = writes.at(-1)!.slice(ERASE_LINE.length);
     expect(Array.from(line)).toHaveLength(19);
     expect(line.endsWith('…')).toBe(true);
@@ -131,13 +131,13 @@ describe('Spinner', () => {
 
   it('clear ลบบรรทัดชั่วคราว redraw วาดกลับ และหลัง stop ทั้งสองไม่เขียนอะไร', () => {
     const { spinner, writes } = setup();
-    spinner.start('[PM] กำลังคิด');
+    spinner.start('[PM-Ben] กำลังคิด');
     spinner.clear();
     expect(writes.at(-1)).toBe(ERASE_LINE);
     spinner.clear();
     expect(writes.filter((w) => w === ERASE_LINE)).toHaveLength(1);
     spinner.redraw();
-    expect(writes.at(-1)).toBe(`${ERASE_LINE}⠋ [PM] กำลังคิด 0m00s`);
+    expect(writes.at(-1)).toBe(`${ERASE_LINE}⠋ [PM-Ben] กำลังคิด 0m00s`);
     spinner.stop();
     const count = writes.length;
     spinner.redraw();
@@ -147,7 +147,7 @@ describe('Spinner', () => {
 
   it('start ซ้อนระหว่างที่หมุนอยู่ หยุดตัวเก่าก่อน', () => {
     const { spinner, writes, cleared } = setup();
-    spinner.start('[QA] T1: กำลังตรวจ');
+    spinner.start('[QA-Nan] T1: กำลังตรวจ');
     spinner.update('อ่านไฟล์ a.ts');
     spinner.start('[Security] T1: กำลังตรวจความปลอดภัย');
     expect(cleared).toEqual(['h']);
@@ -156,13 +156,13 @@ describe('Spinner', () => {
 
   it('ไม่ใช่ terminal: พิมพ์บรรทัดเดียวตอน start ไม่หมุน ไม่มี escape code', () => {
     const { spinner, writes, advance, hasTimer } = setup({ tty: false });
-    spinner.start('[PM] กำลังคิด');
+    spinner.start('[PM-Ben] กำลังคิด');
     spinner.update('อ่านไฟล์ a.ts');
     advance(5000);
     spinner.clear();
     spinner.redraw();
     spinner.stop();
-    expect(writes).toEqual(['[PM] กำลังคิด...\n']);
+    expect(writes).toEqual(['[PM-Ben] กำลังคิด...\n']);
     expect(hasTimer()).toBe(false);
   });
 });
