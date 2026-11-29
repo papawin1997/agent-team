@@ -31,6 +31,8 @@ export interface JiraConfig {
   projects: string[];
   /** custom field ที่เป็น "Key details" (Background Story + Acceptance Criteria) */
   keyDetailsFields: string[];
+  /** ไฟล์ email + API token (อยู่นอก repo) ไม่ตั้งหรือไม่มีไฟล์ = ใช้ env JIRA_EMAIL / JIRA_TOKEN */
+  tokenFile?: string;
 }
 
 export interface TeamConfig {
@@ -138,6 +140,7 @@ const ConfigOverrideSchema = z
           .min(1)
           .optional(),
         keyDetailsFields: z.array(z.string().min(1)).optional(),
+        tokenFile: z.string().min(1).optional(),
       })
       .strict()
       .optional(),

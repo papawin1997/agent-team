@@ -59,7 +59,7 @@ describe('JiraCards.enrich', () => {
     expect(out.prompt.endsWith('\n\nทำตาม RTRPMS-1')).toBe(true);
     expect(fs.existsSync(path.join(dir, 'RTRPMS-1-1.png'))).toBe(true);
     expect(fs.existsSync(path.join(dir, 'RTRPMS-1.json'))).toBe(true);
-    expect(urls.filter((u) => u.includes('/att/'))).toEqual(['https://x.test/att/1']); // pdf ไม่ถูกดาวน์โหลด
+    expect(urls.filter((u) => u.includes('/att/'))).toEqual(['https://digital-and-technology.atlassian.net/att/1']); // pdf ไม่ถูกดาวน์โหลด
     expect(io.said).toContain('ดึงการ์ด RTRPMS-1: สร้างหน้า login · รูปแนบ 1');
     expect(logs).toContainEqual({ level: 'INFO', event: 'jira.fetch', data: { key: 'RTRPMS-1', ok: true, attachments: 1 } });
   });
@@ -118,5 +118,29 @@ describe('JiraCards.enrich', () => {
     const out = await cards(fakeFetch({ 'RTRPMS-2': two })).enrich('RTRPMS-404 กับ RTRPMS-2');
     expect(out.title).toBe('RTRPMS-2 ใบสอง');
     expect(out.prompt).toContain('# RTRPMS-2 — ใบสอง');
+  });
+});
+
+describe('JiraCards: จำกัด scope', () => {
+  it('การ์ดย้าย project: ไม่แนบและไม่เขียน cache', async () => {
+    const out = await cards(fakeFetch({ 'RTRPMS-1': issueJson({ key: 'RTRED-77' }) })).enrich('RTRPMS-1');
+    expect(out).toEqual({ prompt: 'RTRPMS-1' });
+    expect(fs.existsSync(path.join(dir, 'RTRPMS-1.json'))).toBe(false);
+  });
+
+  it('cache นอก scope ไม่ถูกใช้', async () => {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'RTRPMS-1.json'), JSON.stringify({ issue: { key: 'RTRED-77', summary: 'ลับ' }, images: [] }));
+    const out = await cards(fakeFetch({ 'RTRPMS-1': issueJson() })).enrich('RTRPMS-1');
+    expect(out.prompt).toContain('# RTRPMS-1');
+    expect(out.prompt).not.toContain('ลับ');
+  });
+
+  it('นอก scope: แจ้ง ไม่เรียก Jira ส่งข้อความเดิม', async () => {
+    const out = await cards(fakeFetch({})).enrich('ดู RTRED-26');
+    expect(out).toEqual({ prompt: 'ดู RTRED-26' });
+    expect(urls).toEqual([]);
+    expect(io.said.at(-1)).toBe('ไม่อ่าน RTRED-26: อยู่นอก scope (อ่านได้เฉพาะ RTRPMS)');
+    expect(io.kinds.at(-1)).toBe('warn');
   });
 });

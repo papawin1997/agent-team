@@ -7,8 +7,10 @@ import {
   downloadAttachment,
   fetchIssue,
   findIssueKeys,
+  findOutOfScope,
   formatIssue,
   type HttpFetch,
+  inScope,
   type JiraAttachment,
   type JiraClientOptions,
   JiraError,
@@ -68,6 +70,11 @@ export class JiraCards implements CardEnricher {
 
   async enrich(text: string): Promise<{ prompt: string; title?: string }> {
     const keys = findIssueKeys(text, this.o.settings);
+    const outside = findOutOfScope(text, this.o.settings);
+    if (outside.length > 0) {
+      const allowed = this.o.settings.projects.join(', ');
+      this.o.io.say(`ไม่อ่าน ${outside.join(', ')}: อยู่นอก scope (อ่านได้เฉพาะ ${allowed})`, 'warn');
+    }
     if (keys.length === 0) return { prompt: text };
     const sections: string[] = [];
     const notes: string[] = [];
@@ -98,7 +105,8 @@ export class JiraCards implements CardEnricher {
   private async load(key: string): Promise<CachedCard | undefined> {
     const cacheFile = path.join(this.o.dir, `${key}.json`);
     try {
-      return JSON.parse(await fs.readFile(cacheFile, 'utf8')) as CachedCard;
+      const cached = JSON.parse(await fs.readFile(cacheFile, 'utf8')) as CachedCard;
+      if (inScope(cached.issue.key, this.o.settings)) return cached;
     } catch {
       // ยังไม่มี cache หรืออ่านไม่ได้ — ดึงใหม่
     }
